@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="切れ日計算">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#222222">
+<link rel="manifest" href="manifest.json">
+<title>切れ日合わせ処方日数計算</title>
+<style>
+:root{--bg:#f5f5f5;--card:#fff;--text:#222;--muted:#666;--main:#222;--accent:#eef8ee;--line:#ddd;--soft:#f0f0f0;}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;background:var(--bg);margin:0;color:var(--text);}
+.wrap{max-width:760px;margin:auto;padding:16px 14px 40px;}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h1{margin:0 0 6px;font-size:23px}
+.desc{font-size:13px;color:var(--muted);margin:0 0 12px}
+label{display:block;font-weight:700;margin-top:14px;font-size:14px}
+input,select{width:100%;box-sizing:border-box;padding:11px;font-size:16px;margin-top:5px;border:1px solid #ccc;border-radius:10px;background:#fff}
+button{width:100%;border:0;border-radius:12px;padding:14px;margin-top:18px;background:var(--main);color:#fff;font-size:18px;font-weight:800}
+.result{background:var(--accent);border-left:6px solid #2e7d32}
+.big{font-size:32px;font-weight:900;margin:6px 0}
+.small{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{border-bottom:1px solid var(--line);padding:8px 4px;vertical-align:top}
+td:first-child{font-weight:700;width:52%}
+.notice{background:#fff8df;border-left:6px solid #f0b400;padding:10px;border-radius:10px;margin-top:10px;font-size:13px}
+.section-title{font-weight:900;margin-top:18px;padding-top:12px;border-top:1px solid #ddd}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick-days{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:8px}
+.quick-days button{margin:0;padding:10px 4px;background:var(--soft);color:#222;font-size:14px;border:1px solid #ddd}
+.quick-days button.active{background:#222;color:#fff;border-color:#222}
+@media(max-width:520px){
+  .row{grid-template-columns:1fr}
+  .quick-days{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="card">
+<h1>切れ日合わせ処方日数計算</h1>
+<div class="desc">変更前残り日数は「服用開始日〜現在の切れ日」から自動計算します。</div>
+
+<label>服用開始日</label>
+<input type="date" id="startDate">
+
+<label>現在の切れ日</label>
+<input type="date" id="cutDate">
+
+<label>他の定期薬の処方予定日数</label>
+<div class="quick-days">
+  <button type="button" onclick="setRegularDays(14)">14日</button>
+  <button type="button" onclick="setRegularDays(15)">15日</button>
+  <button type="button" onclick="setRegularDays(21)">21日</button>
+  <button type="button" onclick="setRegularDays(28)">28日</button>
+  <button type="button" onclick="setRegularDays(30)">30日</button>
+</div>
+<input type="number" id="regularDays" value="14" inputmode="numeric" oninput="updateActiveDayButton()">
+<div class="small">ボタン選択も、直接入力もできます。</div>
+
+<div class="section-title">変更前</div>
+<div class="row">
+  <div>
+    <label>変更前の1日量（錠/日）</label>
+    <input type="number" id="oldDaily" value="2" step="0.5" inputmode="decimal">
+  </div>
+  <div>
+    <label>変更前の分数</label>
+    <select id="oldTimes">
+      <option value="1">1×</option>
+      <option value="2" selected>2×</option>
+      <option value="3">3×</option>
+      <option value="4">4×</option>
+      <option value="5">5×</option>
+      <option value="6">6×</option>
+    </select>
+  </div>
+</div>
+
+<div class="section-title">変更後</div>
+<div class="row">
+  <div>
+    <label>変更後の1日量（錠/日）</label>
+    <input type="number" id="newDaily" value="3" step="0.5" inputmode="decimal">
+  </div>
+  <div>
+    <label>変更後の分数</label>
+    <select id="newTimes">
+      <option value="1">1×</option>
+      <option value="2">2×</option>
+      <option value="3" selected>3×</option>
+      <option value="4">4×</option>
+      <option value="5">5×</option>
+      <option value="6">6×</option>
+    </select>
+  </div>
+</div>
+
+<label>変更開始日当日に、変更前用法ですでに飲んだ錠数</label>
+<input type="number" id="taken" value="1" step="0.5" inputmode="decimal">
+
+<button type="button" onclick="calc()">計算する</button>
+</div>
+
+<div class="card result" id="result">ここに結果が表示されます</div>
+
+<div class="card" id="detail">
+C錠の例を初期入力済みです。「計算する」を押すと17日分になります。
+</div>
+
+<div class="card small">
+※ 補助ツールです。残薬確認、服用開始タイミング、半錠可否、処方単位、医師の意図に合わせて調整してください。
+</div>
+
+</div>
+
+<script>
+function getDate(id){
+ const v=document.getElementById(id).value;
+ if(!v)return null;
+ const p=v.split("-");
+ return new Date(Number(p[0]),Number(p[1])-1,Number(p[2]));
+}
+function addDays(date,days){
+ const d=new Date(date.getTime());
+ d.setDate(d.getDate()+Number(days));
+ return d;
+}
+function inclusiveDays(a,b){
+ return Math.round((b-a)/(24*60*60*1000))+1;
+}
+function fmt(d){return (d.getMonth()+1)+"/"+d.getDate();}
+function num(id){
+ const v=Number(document.getElementById(id).value);
+ return isNaN(v)?0:v;
+}
+function setRegularDays(days){
+ document.getElementById("regularDays").value=days;
+ updateActiveDayButton();
+}
+function updateActiveDayButton(){
+ const value=Number(document.getElementById("regularDays").value);
+ const buttons=document.querySelectorAll(".quick-days button");
+ buttons.forEach(function(btn){
+   const n=Number(btn.textContent.replace("日",""));
+   if(n===value){btn.classList.add("active");}
+   else{btn.classList.remove("active");}
+ });
+}
+function calc(){
+ const start=getDate("startDate");
+ const cut=getDate("cutDate");
+ if(!start || !cut){
+   document.getElementById("result").innerHTML="日付を入力してください";
+   return;
+ }
+
+ const regularDays=num("regularDays");
+ const oldDaily=num("oldDaily");
+ const oldTimes=num("oldTimes");
+ const newDaily=num("newDaily");
+ const newTimes=num("newTimes");
+ const taken=num("taken");
+
+ if(regularDays<0){
+   document.getElementById("result").innerHTML="他の定期薬の処方予定日数を入力してください";
+   return;
+ }
+ if(newDaily<=0){
+   document.getElementById("result").innerHTML="変更後の1日量を入力してください";
+   return;
+ }
+
+ const oldRemainingDays=inclusiveDays(start,cut);
+ const targetCut=addDays(cut,regularDays);
+ const totalDays=inclusiveDays(start,targetCut);
+
+ const neededTabs=totalDays*newDaily;
+ const stock=Math.max(0,(oldRemainingDays*oldDaily)-taken);
+ const additional=Math.max(0,neededTabs-stock);
+ const proposed=Math.ceil(additional/newDaily);
+
+ const oldPerDose = oldTimes > 0 ? oldDaily / oldTimes : 0;
+ const newPerDose = newTimes > 0 ? newDaily / newTimes : 0;
+
+ document.getElementById("result").innerHTML=
+   "<div>処方医へ提案する処方日数</div>"+
+   "<div class='big'>"+proposed+"日分</div>"+
+   "<div>追加必要錠数："+additional+"錠</div>"+
+   "<div>目標切れ日："+fmt(targetCut)+"</div>";
+
+ document.getElementById("detail").innerHTML=
+   "<table>"+
+   "<tr><td>変更前残り日数（自動計算）</td><td>"+oldRemainingDays+"日</td></tr>"+
+   "<tr><td>他薬の処方予定日数</td><td>"+regularDays+"日分</td></tr>"+
+   "<tr><td>変更前</td><td>"+oldDaily+"錠/日・"+oldTimes+"×（約"+oldPerDose+"錠/回）</td></tr>"+
+   "<tr><td>変更後</td><td>"+newDaily+"錠/日・"+newTimes+"×（約"+newPerDose+"錠/回）</td></tr>"+
+   "<tr><td>目標切れ日</td><td>"+fmt(targetCut)+"</td></tr>"+
+   "<tr><td>開始日〜目標切れ日</td><td>"+totalDays+"日</td></tr>"+
+   "<tr><td>必要総錠数</td><td>"+neededTabs+"錠</td></tr>"+
+   "<tr><td>手持ち残錠数</td><td>"+stock+"錠</td></tr>"+
+   "<tr><td>追加必要錠数</td><td>"+additional+"錠</td></tr>"+
+   "<tr><td>提案処方日数</td><td>"+proposed+"日分</td></tr>"+
+   "</table>"+
+   "<div class='notice'>分数は1回量の目安表示と用法変更の確認用です。最終計算は1日量と残薬数で行っています。</div>";
+}
+window.onload=function(){
+ document.getElementById("startDate").value="2026-05-22";
+ document.getElementById("cutDate").value="2026-05-31";
+ updateActiveDayButton();
+}
+</script>
+</body>
+</html>

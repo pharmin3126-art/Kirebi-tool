@@ -1,0 +1,9 @@
+{
+  "name": "切れ日合わせ処方日数計算",
+  "short_name": "切れ日計算",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#222222",
+  "icons": []
+}
